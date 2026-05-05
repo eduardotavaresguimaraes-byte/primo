@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verificador de Primo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #f5f0e8;
+  --ink: #1a1410;
+  --muted: #9a9080;
+  --line: #d4cfc4;
+  --yes: #1a6b3a;
+  --yes-bg: #edf7f1;
+  --no: #8b1a1a;
+  --no-bg: #fdf0f0;
+  --accent: #c8541a;
+}
+
+body {
+  background: var(--bg);
+  font-family: 'DM Mono', monospace;
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    var(--line) 31px,
+    var(--line) 32px
+  );
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.container {
+  width: 100%;
+  max-width: 520px;
+  position: relative;
+  z-index: 1;
+}
+
+.stamp {
+  position: absolute;
+  top: -18px;
+  right: 0;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  padding: 3px 10px;
+  background: var(--bg);
+}
+
+h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  line-height: 1.05;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.desc {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 40px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.input-row {
+  display: flex;
+  gap: 0;
+  margin-bottom: 32px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+  align-items: flex-end;
+}
+
+.input-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-right: 16px;
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+
+input[type="number"] {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2rem, 8vw, 3rem);
+  color: var(--ink);
+  text-align: right;
+  -moz-appearance: textfield;
+  width: 100%;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+input::placeholder { color: var(--line); }
+
+.btn-verify {
+  width: 100%;
+  background: var(--ink);
+  color: var(--bg);
+  border: none;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 16px;
+  cursor: pointer;
+  transition: background 0.15s, letter-spacing 0.2s;
+  margin-bottom: 32px;
+}
+
+.btn-verify:hover { background: var(--accent); letter-spacing: 0.3em; }
+.btn-verify:active { transform: translateY(1px); }
+
+.result-box {
+  min-height: 120px;
+  border: 1px solid var(--line);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: background 0.4s, border-color 0.4s;
+  position: relative;
+  overflow: hidden;
+}
+
+.result-box::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  transition: background 0.4s;
+}
+
+.result-box.idle { background: transparent; border-color: var(--line); }
+.result-box.idle::before { background: var(--line); }
+.result-box.is-prime { background: var(--yes-bg); border-color: #a8d5b8; }
+.result-box.is-prime::before { background: var(--yes); }
+.result-box.not-prime { background: var(--no-bg); border-color: #e8b8b8; }
+.result-box.not-prime::before { background: var(--no); }
+.result-box.error { background: #fff8e8; border-color: #e8d8a0; }
+.result-box.error::before { background: var(--accent); }
+
+.result-verdict {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  line-height: 1.1;
+  margin-bottom: 8px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.result-box.show .result-verdict { opacity: 1; transform: translateY(0); }
+.result-verdict .num { font-style: italic; }
+
+.result-detail {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  line-height: 1.6;
+  opacity: 0;
+  transition: opacity 0.3s 0.1s;
+}
+
+.result-box.show .result-detail { opacity: 1; }
+
+.verdict-yes { color: var(--yes); }
+.verdict-no { color: var(--no); }
+.verdict-warn { color: var(--accent); }
+
+.history-title {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 32px;
+  margin-bottom: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.history-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.history-tag {
+  font-size: 0.68rem;
+  padding: 3px 10px;
+  border-radius: 2px;
+  font-family: 'DM Mono', monospace;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.history-tag:hover { transform: scale(1.08); }
+.history-tag.p { background: var(--yes-bg); color: var(--yes); border: 1px solid #a8d5b8; }
+.history-tag.c { background: var(--no-bg); color: var(--no); border: 1px solid #e8b8b8; }
+
+.footer {
+  margin-top: 36px;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  color: var(--line);
+  text-transform: uppercase;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="stamp">Crivo de Eratóstenes &mdash; limite 1000</div>
+
+  <h1>É <em>primo</em>?</h1>
+  <p class="desc">Informe um número inteiro entre 2 e 1000</p>
+
+  <div class="input-row">
+    <span class="input-label">N =</span>
+    <input type="number" id="numInput" min="2" max="1000" placeholder="___" autocomplete="off">
+  </div>
+
+  <button class="btn-verify" id="btnVerify">Verificar</button>
+
+  <div class="result-box idle" id="resultBox">
+    <div class="result-verdict" id="resultVerdict"></div>
+    <div class="result-detail" id="resultDetail"></div>
+  </div>
+
+  <div class="history-title" id="histTitle" style="display:none">Consultados nesta sessão</div>
+  <div class="history-list" id="historyList"></div>
+
+  <div class="footer">Algoritmo baseado no Crivo de Eratóstenes</div>
+</div>
+
+<script>
+  const LIMIT = 1000;
+  const sieve = new Array(LIMIT + 1).fill(true);
+  sieve[0] = sieve[1] = false;
+  for (let p = 2; p * p <= LIMIT; p++) {
+    if (sieve[p]) {
+      for (let m = p * p; m <= LIMIT; m += p) sieve[m] = false;
+    }
+  }
+
+  function smallestFactor(n) {
+    if (n < 2) return null;
+    if (n % 2 === 0) return 2;
+    for (let i = 3; i * i <= n; i += 2) {
+      if (n % i === 0) return i;
+    }
+    return null;
+  }
+
+  function factorize(n) {
+    const factors = {};
+    let temp = n;
+    for (let i = 2; i * i <= temp; i++) {
+      while (temp % i === 0) {
+        factors[i] = (factors[i] || 0) + 1;
+        temp = Math.floor(temp / i);
+      }
+    }
+    if (temp > 1) factors[temp] = (factors[temp] || 0) + 1;
+    return Object.entries(factors)
+      .map(([b, e]) => e > 1 ? b + '^' + e : b)
+      .join(' x ');
+  }
+
+  const history = [];
+
+  const numInput = document.getElementById('numInput');
+  const btnVerify = document.getElementById('btnVerify');
+  const resultBox = document.getElementById('resultBox');
+  const resultVerdict = document.getElementById('resultVerdict');
+  const resultDetail = document.getElementById('resultDetail');
+  const histTitle = document.getElementById('histTitle');
+  const historyList = document.getElementById('historyList');
+
+  function verify(val) {
+    const n = parseInt(val);
+
+    resultBox.classList.remove('show', 'is-prime', 'not-prime', 'error', 'idle');
+    resultVerdict.innerHTML = '';
+    resultDetail.innerHTML = '';
+    void resultBox.offsetWidth;
+
+    if (isNaN(n) || String(val).trim() === '') {
+      resultBox.classList.add('error', 'show');
+      resultVerdict.innerHTML = '<span class="verdict-warn">Informe um número válido.</span>';
+      resultDetail.textContent = 'Digite um inteiro entre 2 e 1000.';
+      return;
+    }
+
+    if (n < 2 || n > 1000 || !Number.isInteger(n)) {
+      resultBox.classList.add('error', 'show');
+      resultVerdict.innerHTML = '<span class="verdict-warn">Fora do intervalo.</span>';
+      resultDetail.textContent = 'O verificador aceita inteiros de 2 a 1000.';
+      return;
+    }
+
+    if (sieve[n]) {
+      resultBox.classList.add('is-prime', 'show');
+      resultVerdict.innerHTML = '<span class="num">' + n + '</span> <span class="verdict-yes">é primo.</span>';
+
+      const prevPrime = (function() { for (let i = n - 1; i >= 2; i--) if (sieve[i]) return i; return null; })();
+      const nextPrime = (function() { for (let i = n + 1; i <= 1000; i++) if (sieve[i]) return i; return null; })();
+      const parts = ['Não tem divisores entre 2 e ' + Math.floor(Math.sqrt(n)) + '.'];
+      if (prevPrime) parts.push('Primo anterior: ' + prevPrime + '.');
+      if (nextPrime) parts.push('Próximo primo: ' + nextPrime + '.');
+      resultDetail.textContent = parts.join('  ');
+    } else {
+      const sf = smallestFactor(n);
+      const decomp = factorize(n);
+      resultBox.classList.add('not-prime', 'show');
+      resultVerdict.innerHTML = '<span class="num">' + n + '</span> <span class="verdict-no">não é primo.</span>';
+      resultDetail.textContent = 'Menor fator: ' + sf + '.  Decomposição: ' + decomp + '.';
+    }
+
+    if (!history.find(function(h) { return h.n === n; })) {
+      history.unshift({ n: n, prime: sieve[n] });
+      if (history.length > 20) history.pop();
+      renderHistory();
+    }
+  }
+
+  function renderHistory() {
+    histTitle.style.display = '';
+    historyList.innerHTML = '';
+    history.forEach(function(h) {
+      const tag = document.createElement('span');
+      tag.className = 'history-tag ' + (h.prime ? 'p' : 'c');
+      tag.textContent = h.n;
+      tag.title = h.prime ? 'Primo' : 'Composto';
+      tag.addEventListener('click', function() {
+        numInput.value = h.n;
+        verify(h.n);
+      });
+      historyList.appendChild(tag);
+    });
+  }
+
+  btnVerify.addEventListener('click', function() { verify(numInput.value); });
+  numInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') verify(numInput.value); });
+</script>
+</body>
+</html>
